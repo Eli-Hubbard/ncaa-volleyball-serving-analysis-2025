@@ -1,48 +1,160 @@
 {
   "title": "Who Beats the Serving Curve? (2025 NCAA D1 Women's Volleyball)",
   "voice": "Samantha",
-  "rate_wpm": 205,
-  "slope_note": "Updated from rounded 0.3 / ~3.3 in the initial guide to exact 0.25 / ~4.0 to match y = 0.25x + 0.95 (R^2 = 0.20) in the chart and Final Analysis.ipynb",
+  "rate_wpm": 168,
+  "slope_note": "Uses exact 0.25 (~4.0 errors per 1 ace) matching y = 0.25x + 0.95 (R^2 = 0.20) in the data and Final Analysis.ipynb",
   "scenes": [
     {
       "id": "scene1_hook",
       "label": "The Hook",
-      "vo_text": "The 2025 national champions had the worst serving ratio of the three teams I tested, and it's actually a giant clue about college volleyball."
+      "lead_pause": 0.25,
+      "beats": [
+        {
+          "id": "s1_a",
+          "text": "The 2025 national champions had the worst serving ratio of the three teams I tested,",
+          "caption": "The 2025 national champions had the worst serving ratio of the three teams I tested—",
+          "pause_after": 0.45
+        },
+        {
+          "id": "s1_b",
+          "text": "and it's actually a giant clue about college volleyball.",
+          "caption": "and it's actually a giant clue about college volleyball.",
+          "pause_after": 0.70
+        }
+      ]
     },
     {
       "id": "scene2_baseline",
       "label": "The Baseline",
-      "vo_text": "I pulled every D1 women's volleyball team from 2025 and plotted service errors per set against aces per set. Across the whole country, the slope is 0.25, meaning teams trade about four missed serves for every one extra ace."
+      "lead_pause": 0.15,
+      "beats": [
+        {
+          "id": "s2_a",
+          "text": "I pulled every D1 women's volleyball team from 2025 and plotted service errors per set against aces per set.",
+          "caption": "I pulled every D1 women's volleyball team from 2025 and plotted service errors per set against aces per set.",
+          "pause_after": 0.48
+        },
+        {
+          "id": "s2_b",
+          "text": "Across the whole country, the slope is 0.25,",
+          "caption": "Across the whole country, the slope is 0.25—",
+          "pause_after": 0.45
+        },
+        {
+          "id": "s2_c",
+          "text": "meaning teams trade about four missed serves for every one extra ace.",
+          "caption": "meaning teams trade about four missed serves for every one extra ace.",
+          "pause_after": 0.72
+        }
+      ]
     },
     {
       "id": "scene3_twist_intro",
       "label": "The Plot Twist - Intro",
-      "vo_text": "Now look at where three big names land relative to that yellow curve."
+      "lead_pause": 0.20,
+      "beats": [
+        {
+          "id": "s3_intro",
+          "text": "Now look at where three big names land relative to that yellow curve.",
+          "caption": "Now look at where three big names land relative to that yellow curve.",
+          "pause_after": 0.58
+        }
+      ]
     },
     {
       "id": "scene3_nebraska",
       "label": "Nebraska",
-      "vo_text": "Nebraska, the number one seed, sits 0.12 aces below the line."
+      "lead_pause": 0.10,
+      "beats": [
+        {
+          "id": "s3_neb",
+          "text": "Nebraska, the number one seed, sits 0.12 aces below the line.",
+          "caption": "Nebraska, the #1 seed, sits 0.12 aces below the line.",
+          "pause_after": 0.60
+        }
+      ]
     },
     {
       "id": "scene3_pennst",
       "label": "Penn State",
-      "vo_text": "Penn State is 0.26 below."
+      "lead_pause": 0.10,
+      "beats": [
+        {
+          "id": "s3_psu",
+          "text": "Penn State is 0.26 below.",
+          "caption": "Penn State is 0.26 below.",
+          "pause_after": 0.65
+        }
+      ]
     },
     {
       "id": "scene3_tamu",
       "label": "Texas A&M",
-      "vo_text": "And Texas A and M, the actual national champions, is 0.31 below, farthest from the curve of all three."
+      "lead_pause": 0.15,
+      "beats": [
+        {
+          "id": "s3_tamu_a",
+          "text": "And Texas A and M, the actual national champions,",
+          "caption": "And Texas A&M—the actual national champions—",
+          "pause_after": 0.42
+        },
+        {
+          "id": "s3_tamu_b",
+          "text": "is 0.31 below, farthest from the curve of all three.",
+          "caption": "is 0.31 below, farthest from the curve of all three.",
+          "pause_after": 0.92
+        }
+      ]
     },
     {
       "id": "scene4_insight",
       "label": "The Insight",
-      "vo_text": "So are they just bad at serving? Usually, no. Top teams face way better serve-receive passers every night, and they aren't just chasing aces. They're trying to knock opponents out of system so their block and defense can take over."
+      "lead_pause": 0.25,
+      "beats": [
+        {
+          "id": "s4_a",
+          "text": "So are they just bad at serving?",
+          "caption": "So are they just bad at serving?",
+          "pause_after": 0.46
+        },
+        {
+          "id": "s4_b",
+          "text": "Usually, no.",
+          "caption": "Usually, no.",
+          "pause_after": 0.58
+        },
+        {
+          "id": "s4_c",
+          "text": "Top teams face way better serve-receive passers every night, and they aren't just chasing aces.",
+          "caption": "Top teams face way better serve-receive passers every night, and they aren't just chasing aces.",
+          "pause_after": 0.44
+        },
+        {
+          "id": "s4_d",
+          "text": "They're trying to knock opponents out of system so their block and defense can take over.",
+          "caption": "They're trying to knock opponents out of system so their block and defense can take over.",
+          "pause_after": 0.78
+        }
+      ]
     },
     {
       "id": "scene5_cta",
       "label": "Call to Action",
-      "vo_text": "Next, I'm testing whether aggressive serving actually tanks opponent hitting percentage. Comment which team you want me to highlight."
+      "lead_pause": 0.18,
+      "beats": [
+        {
+          "id": "s5_a",
+          "text": "Next, I'm testing whether aggressive serving actually tanks opponent hitting percentage.",
+          "caption": "Next, I'm testing whether aggressive serving actually tanks opponent hitting percentage.",
+          "pause_after": 0.45
+        },
+        {
+          "id": "s5_b",
+          "text": "Comment which team you want me to highlight.",
+          "caption": "Comment which team you want me to highlight.",
+          "pause_after": 1.80
+        }
+      ]
     }
   ]
 }

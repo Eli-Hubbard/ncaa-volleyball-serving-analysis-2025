@@ -29,11 +29,12 @@ Quantitative risk-reward analysis of serving aggressiveness across all **348 NCA
 - `minnesota_serving_quadrant_2025.png` — Landscape quadrant chart with Minnesota highlighted (`2000×1200`)
 - `minnesota_serving_regression_2025.png` — Landscape regression & residual chart (`2000×1200`)
 - `volleyball-serving-curve-reel-production-guide.md` — Time-coded Reel/TikTok/Shorts script and style guide
-- `video/` — Automated 9:16 video production pipeline and rendered output:
-  - `video/who_beats_the_serving_curve_2025.mp4` — Final vertical Reel (`1080×1920`, 30 fps, H.264/AAC)
-  - `video/script.json` — Editable voiceover script & speech settings
-  - `video/build_audio.py` — Synthesizes subtle pulse music + SFX, mixes voiceover, and exports `video/audio/timeline.json` (Python stdlib only)
-  - `video/render_reel.swift` — Native macOS AVFoundation/CoreGraphics/CoreText renderer (no `ffmpeg` required)
+- `video/` — Automated 9:16 vector video production pipeline and rendered output:
+  - `video/who_beats_the_serving_curve_2025.mp4` — Final vertical Reel (`1080×1920`, `30 fps`, `71.5s`, H.264/AAC, ~32 MB)
+  - `video/chart_data.json` — Precomputed team coordinates & OLS regression stats exported from `wvb_teamseason_div1_2025.csv`
+  - `video/script.json` — Beat-by-beat voiceover script with deliberate emphasis pauses (`~167 WPM` speaking pace, `~139 WPM` overall)
+  - `video/build_audio.py` — Synthesizes atmospheric ambient pulse + SFX, mixes beat-synced voiceover, and exports `video/audio/timeline.json` (Python stdlib only)
+  - `video/render_reel.swift` — Native macOS CoreGraphics/CoreText/AVFoundation **true-vector** renderer (`Charter` + `Avenir Next`, obsidian/champagne-gold theme, no `ffmpeg` required)
   - `video/make_video.sh` — One-command build wrapper
 
 ## Running the Notebooks
@@ -63,5 +64,5 @@ Requires Python 3 and Xcode Command Line Tools (`swiftc`). No `ffmpeg` installat
 ./video/make_video.sh --music path/to/track.wav
 ```
 
-Scene IDs for custom voiceover clips (matching `video/script.json`):
-`scene1_hook`, `scene2_baseline`, `scene3_twist_intro`, `scene3_nebraska`, `scene3_pennst`, `scene3_tamu`, `scene4_insight`, `scene5_cta`.
+Beat IDs for custom voiceover clips (matching `video/script.json`):
+`s1_a`, `s1_b`, `s2_a`, `s2_b`, `s2_c`, `s3_intro`, `s3_neb`, `s3_psu`, `s3_tamu_a`, `s3_tamu_b`, `s4_a`, `s4_b`, `s4_c`, `s4_d`, `s5_a`, `s5_b`.

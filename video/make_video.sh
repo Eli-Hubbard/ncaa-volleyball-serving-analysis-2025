@@ -20,7 +20,7 @@ swiftc -O -module-cache-path /tmp/swift_module_cache "$VIDEO_DIR/render_reel.swi
 
 echo "3) Rendering 1080x1920 H.264 MP4..."
 "$BIN" \
-  "$ROOT_DIR/volleyball_regression_reel_2025.png" \
+  "$VIDEO_DIR/chart_data.json" \
   "$VIDEO_DIR/audio/timeline.json" \
   "$VIDEO_DIR/audio/master_mix.wav" \
   "$VIDEO_DIR/who_beats_the_serving_curve_2025.mp4"
