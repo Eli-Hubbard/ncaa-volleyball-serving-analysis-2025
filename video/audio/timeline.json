@@ -1,0 +1,461 @@
+{
+  "total_duration": 46.941,
+  "sample_rate": 48000,
+  "has_vo": true,
+  "voice": "Samantha",
+  "scenes": [
+    {
+      "id": "scene1_hook",
+      "label": "The Hook",
+      "vo_text": "The 2025 national champions had the worst serving ratio of the three teams I tested, and it's actually a giant clue about college volleyball.",
+      "scene_start": 0.0,
+      "vo_start": 0.18,
+      "vo_end": 6.147,
+      "scene_end": 6.427,
+      "captions": [
+        {
+          "text": "The 2025 national",
+          "start": 0.18,
+          "end": 0.937
+        },
+        {
+          "text": "champions had the",
+          "start": 0.937,
+          "end": 1.694
+        },
+        {
+          "text": "worst serving ratio",
+          "start": 1.694,
+          "end": 2.54
+        },
+        {
+          "text": "of the three",
+          "start": 2.54,
+          "end": 3.075
+        },
+        {
+          "text": "teams I tested,",
+          "start": 3.075,
+          "end": 3.743
+        },
+        {
+          "text": "and it's actually",
+          "start": 3.743,
+          "end": 4.5
+        },
+        {
+          "text": "a giant clue",
+          "start": 4.5,
+          "end": 5.034
+        },
+        {
+          "text": "about college volleyball.",
+          "start": 5.034,
+          "end": 6.147
+        }
+      ]
+    },
+    {
+      "id": "scene2_baseline",
+      "label": "The Baseline",
+      "vo_text": "I pulled every D1 women's volleyball team from 2025 and plotted service errors per set against aces per set. Across the whole country, the slope is 0.25, meaning teams trade about four missed serves for every one extra ace.",
+      "scene_start": 6.427,
+      "vo_start": 6.567,
+      "vo_end": 16.506,
+      "scene_end": 16.806,
+      "captions": [
+        {
+          "text": "I pulled every",
+          "start": 6.567,
+          "end": 7.214
+        },
+        {
+          "text": "D1 women's volleyball",
+          "start": 7.214,
+          "end": 8.185
+        },
+        {
+          "text": "team from 2025",
+          "start": 8.185,
+          "end": 8.832
+        },
+        {
+          "text": "and plotted service",
+          "start": 8.832,
+          "end": 9.711
+        },
+        {
+          "text": "errors per set",
+          "start": 9.711,
+          "end": 10.358
+        },
+        {
+          "text": "against aces per",
+          "start": 10.358,
+          "end": 11.098
+        },
+        {
+          "text": "set.",
+          "start": 11.098,
+          "end": 11.375
+        },
+        {
+          "text": "Across the whole",
+          "start": 11.375,
+          "end": 12.115
+        },
+        {
+          "text": "country,",
+          "start": 12.115,
+          "end": 12.577
+        },
+        {
+          "text": "the slope is",
+          "start": 12.577,
+          "end": 13.132
+        },
+        {
+          "text": "0.25,",
+          "start": 13.132,
+          "end": 13.455
+        },
+        {
+          "text": "meaning teams trade",
+          "start": 13.455,
+          "end": 14.334
+        },
+        {
+          "text": "about four missed",
+          "start": 14.334,
+          "end": 15.12
+        },
+        {
+          "text": "serves for every",
+          "start": 15.12,
+          "end": 15.859
+        },
+        {
+          "text": "one extra ace.",
+          "start": 15.859,
+          "end": 16.506
+        }
+      ]
+    },
+    {
+      "id": "scene3_twist_intro",
+      "label": "The Plot Twist - Intro",
+      "vo_text": "Now look at where three big names land relative to that yellow curve.",
+      "scene_start": 16.806,
+      "vo_start": 17.006,
+      "vo_end": 19.442,
+      "scene_end": 19.602,
+      "captions": [
+        {
+          "text": "Now look at",
+          "start": 17.006,
+          "end": 17.406
+        },
+        {
+          "text": "where three big",
+          "start": 17.406,
+          "end": 17.952
+        },
+        {
+          "text": "names land relative",
+          "start": 17.952,
+          "end": 18.642
+        },
+        {
+          "text": "to that",
+          "start": 18.642,
+          "end": 18.933
+        },
+        {
+          "text": "yellow curve.",
+          "start": 18.933,
+          "end": 19.442
+        }
+      ]
+    },
+    {
+      "id": "scene3_nebraska",
+      "label": "Nebraska",
+      "vo_text": "Nebraska, the number one seed, sits 0.12 aces below the line.",
+      "scene_start": 19.602,
+      "vo_start": 19.682,
+      "vo_end": 23.187,
+      "scene_end": 23.387,
+      "captions": [
+        {
+          "text": "Nebraska,",
+          "start": 19.682,
+          "end": 20.314
+        },
+        {
+          "text": "the number one",
+          "start": 20.314,
+          "end": 21.118
+        },
+        {
+          "text": "seed,",
+          "start": 21.118,
+          "end": 21.521
+        },
+        {
+          "text": "sits 0.12 aces",
+          "start": 21.521,
+          "end": 22.325
+        },
+        {
+          "text": "below the line.",
+          "start": 22.325,
+          "end": 23.187
+        }
+      ]
+    },
+    {
+      "id": "scene3_pennst",
+      "label": "Penn State",
+      "vo_text": "Penn State is 0.26 below.",
+      "scene_start": 23.387,
+      "vo_start": 23.467,
+      "vo_end": 25.18,
+      "scene_end": 25.4,
+      "captions": [
+        {
+          "text": "Penn State is",
+          "start": 23.467,
+          "end": 24.358
+        },
+        {
+          "text": "0.26 below.",
+          "start": 24.358,
+          "end": 25.18
+        }
+      ]
+    },
+    {
+      "id": "scene3_tamu",
+      "label": "Texas A&M",
+      "vo_text": "And Texas A and M, the actual national champions, is 0.31 below, farthest from the curve of all three.",
+      "scene_start": 25.4,
+      "vo_start": 25.52,
+      "vo_end": 30.559,
+      "scene_end": 30.899,
+      "captions": [
+        {
+          "text": "And Texas A",
+          "start": 25.52,
+          "end": 26.074
+        },
+        {
+          "text": "and M,",
+          "start": 26.074,
+          "end": 26.427
+        },
+        {
+          "text": "the actual national",
+          "start": 26.427,
+          "end": 27.384
+        },
+        {
+          "text": "champions,",
+          "start": 27.384,
+          "end": 27.989
+        },
+        {
+          "text": "is 0.31 below,",
+          "start": 27.989,
+          "end": 28.695
+        },
+        {
+          "text": "farthest from the",
+          "start": 28.695,
+          "end": 29.551
+        },
+        {
+          "text": "curve of",
+          "start": 29.551,
+          "end": 30.005
+        },
+        {
+          "text": "all three.",
+          "start": 30.005,
+          "end": 30.559
+        }
+      ]
+    },
+    {
+      "id": "scene4_insight",
+      "label": "The Insight",
+      "vo_text": "So are they just bad at serving? Usually, no. Top teams face way better serve-receive passers every night, and they aren't just chasing aces. They're trying to knock opponents out of system so their block and defense can take over.",
+      "scene_start": 30.899,
+      "vo_start": 31.119,
+      "vo_end": 40.254,
+      "scene_end": 40.514,
+      "captions": [
+        {
+          "text": "So are they",
+          "start": 31.119,
+          "end": 31.568
+        },
+        {
+          "text": "just bad at",
+          "start": 31.568,
+          "end": 32.017
+        },
+        {
+          "text": "serving?",
+          "start": 32.017,
+          "end": 32.424
+        },
+        {
+          "text": "Usually,",
+          "start": 32.424,
+          "end": 32.832
+        },
+        {
+          "text": "no.",
+          "start": 32.832,
+          "end": 33.036
+        },
+        {
+          "text": "Top teams face",
+          "start": 33.036,
+          "end": 33.607
+        },
+        {
+          "text": "way better serve-receive",
+          "start": 33.607,
+          "end": 34.586
+        },
+        {
+          "text": "passers every night,",
+          "start": 34.586,
+          "end": 35.401
+        },
+        {
+          "text": "and they aren't",
+          "start": 35.401,
+          "end": 36.013
+        },
+        {
+          "text": "just chasing aces.",
+          "start": 36.013,
+          "end": 36.747
+        },
+        {
+          "text": "They're trying to",
+          "start": 36.747,
+          "end": 37.44
+        },
+        {
+          "text": "knock opponents out",
+          "start": 37.44,
+          "end": 38.215
+        },
+        {
+          "text": "of system so",
+          "start": 38.215,
+          "end": 38.704
+        },
+        {
+          "text": "their block and",
+          "start": 38.704,
+          "end": 39.316
+        },
+        {
+          "text": "defense can",
+          "start": 39.316,
+          "end": 39.805
+        },
+        {
+          "text": "take over.",
+          "start": 39.805,
+          "end": 40.254
+        }
+      ]
+    },
+    {
+      "id": "scene5_cta",
+      "label": "Call to Action",
+      "vo_text": "Next, I'm testing whether aggressive serving actually tanks opponent hitting percentage. Comment which team you want me to highlight.",
+      "scene_start": 40.514,
+      "vo_start": 40.654,
+      "vo_end": 45.891,
+      "scene_end": 46.941,
+      "captions": [
+        {
+          "text": "Next,",
+          "start": 40.654,
+          "end": 40.934
+        },
+        {
+          "text": "I'm testing whether",
+          "start": 40.934,
+          "end": 41.693
+        },
+        {
+          "text": "aggressive serving actually",
+          "start": 41.693,
+          "end": 42.773
+        },
+        {
+          "text": "tanks opponent hitting",
+          "start": 42.773,
+          "end": 43.652
+        },
+        {
+          "text": "percentage.",
+          "start": 43.652,
+          "end": 44.172
+        },
+        {
+          "text": "Comment which team",
+          "start": 44.172,
+          "end": 44.892
+        },
+        {
+          "text": "you want me",
+          "start": 44.892,
+          "end": 45.331
+        },
+        {
+          "text": "to highlight.",
+          "start": 45.331,
+          "end": 45.891
+        }
+      ]
+    }
+  ],
+  "sfx_events": [
+    {
+      "sfx": "bass_hit+whoosh",
+      "t": 0.0
+    },
+    {
+      "sfx": "shimmer",
+      "t": 11.537
+    },
+    {
+      "sfx": "zoom_in_whoosh",
+      "t": 16.806
+    },
+    {
+      "sfx": "pop_nebraska",
+      "t": 19.722
+    },
+    {
+      "sfx": "pop_pennst",
+      "t": 23.507
+    },
+    {
+      "sfx": "riser+pop_tamu",
+      "t": 25.68
+    },
+    {
+      "sfx": "zoom_out_whoosh",
+      "t": 30.899
+    }
+  ]
+}

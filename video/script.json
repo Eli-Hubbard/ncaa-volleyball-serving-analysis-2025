@@ -1,0 +1,48 @@
+{
+  "title": "Who Beats the Serving Curve? (2025 NCAA D1 Women's Volleyball)",
+  "voice": "Samantha",
+  "rate_wpm": 205,
+  "slope_note": "Updated from rounded 0.3 / ~3.3 in the initial guide to exact 0.25 / ~4.0 to match y = 0.25x + 0.95 (R^2 = 0.20) in the chart and Final Analysis.ipynb",
+  "scenes": [
+    {
+      "id": "scene1_hook",
+      "label": "The Hook",
+      "vo_text": "The 2025 national champions had the worst serving ratio of the three teams I tested, and it's actually a giant clue about college volleyball."
+    },
+    {
+      "id": "scene2_baseline",
+      "label": "The Baseline",
+      "vo_text": "I pulled every D1 women's volleyball team from 2025 and plotted service errors per set against aces per set. Across the whole country, the slope is 0.25, meaning teams trade about four missed serves for every one extra ace."
+    },
+    {
+      "id": "scene3_twist_intro",
+      "label": "The Plot Twist - Intro",
+      "vo_text": "Now look at where three big names land relative to that yellow curve."
+    },
+    {
+      "id": "scene3_nebraska",
+      "label": "Nebraska",
+      "vo_text": "Nebraska, the number one seed, sits 0.12 aces below the line."
+    },
+    {
+      "id": "scene3_pennst",
+      "label": "Penn State",
+      "vo_text": "Penn State is 0.26 below."
+    },
+    {
+      "id": "scene3_tamu",
+      "label": "Texas A&M",
+      "vo_text": "And Texas A and M, the actual national champions, is 0.31 below, farthest from the curve of all three."
+    },
+    {
+      "id": "scene4_insight",
+      "label": "The Insight",
+      "vo_text": "So are they just bad at serving? Usually, no. Top teams face way better serve-receive passers every night, and they aren't just chasing aces. They're trying to knock opponents out of system so their block and defense can take over."
+    },
+    {
+      "id": "scene5_cta",
+      "label": "Call to Action",
+      "vo_text": "Next, I'm testing whether aggressive serving actually tanks opponent hitting percentage. Comment which team you want me to highlight."
+    }
+  ]
+}

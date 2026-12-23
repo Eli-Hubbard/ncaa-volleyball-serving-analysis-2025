@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+
+# Python & Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Video build intermediates (re-generable via ./video/make_video.sh)
+video/.render_reel
+video/*.silent.mov
+video/audio/master_mix.wav
+video/audio/vo_clips/*.aiff
+video/audio/vo_clips/*.wav
+video/audio/_music_converted.wav
+video/verify_frames/
