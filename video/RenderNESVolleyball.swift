@@ -203,12 +203,6 @@ struct RenderNESVolleyball {
                 PixelFont.draw(cv, "2025 NCAA VB", x: 122, y: 31, color: VBPal.trendYellow, scale: 2, outline: NESPal.ink, align: 1)
                 PixelFont.draw(cv, t < b1b ? "WORST SERVING RATIO?" : "A GIANT VOLLEYBALL CLUE!", x: 122, y: 51, color: t < b1b ? NESPal.coral : VBPal.nebGreen, scale: 1, outline: nil, align: 1)
 
-                // Playful pixel volleyball arcing smoothly over the net!
-                let arcU = (t * 0.65).truncatingRemainder(dividingBy: 1.0)
-                let bx = Int(nLerp(36, 206, arcU))
-                let by = Int(108.0 - sin(arcU * .pi) * 32.0)
-                cv.drawSprite(VBSprites.volleyball, x: bx - 5, y: by - 5, palette: VBPal.ballPal, scale: 1)
-
                 // Three bouncing pixel volleyball players (NEB / PSU / TAMU)!
                 let bobN = Int(abs(sin(t * 7.2)) * 4.0)
                 let bobP = Int(abs(sin(t * 7.2 + 1.1)) * 4.0)
@@ -379,25 +373,102 @@ struct RenderNESVolleyball {
                         cv.drawSprite(VBSprites.star, x: 108, y: 196, palette: VBPal.starPal, scale: 2)
                     }
                 } else if t < b4d {
-                    // Elite diving serve-receive passers!
-                    let u = (t * 0.9).truncatingRemainder(dividingBy: 1.0)
-                    let bx = Int(nLerp(36, 174, u))
-                    let by = Int(158.0 - sin(u * .pi) * 58.0)
-                    cv.drawSprite(VBSprites.playerJump, x: 16, y: 196, palette: VBPal.tamuPal, scale: 3)
-                    cv.drawSprite(VBSprites.playerDig, x: 158, y: 212, palette: VBPal.psuPal, scale: 3, flipX: true)
-                    cv.drawSprite(VBSprites.volleyball, x: bx - 5, y: by - 5, palette: VBPal.ballPal, scale: 2)
+                    // One-shot choreographed serve -> receive -> high pass sequence (NO teleport loop!)
+                    let u = nClamp((t - b4c) / max(1.0, b4d - b4c))
+                    let serveEnd = 0.16
+                    let flightEnd = 0.48
+                    let passEnd = 0.80
 
-                    cv.drawPanel(14, 274, 216, 48, fill: NESPal.cream, border: NESPal.ink, innerTrim: VBPal.psuSky)
-                    PixelFont.draw(cv, "ELITE SERVE-RECEIVE", x: 122, y: 284, color: packColor(0x0A4A9C), scale: 1, outline: nil, align: 1)
-                    cv.drawArcadeBar(28, 297, 188, 12, fraction: 0.88, fill: VBPal.psuSky, segments: 10)
+                    // Server jumps to strike the serve, then lands cleanly
+                    let srvJump = u < 0.28 ? Int(sin((u / 0.28) * .pi) * 10.0) : 0
+                    cv.drawSprite(u < 0.28 ? VBSprites.playerJump : VBSprites.playerReady, x: 16, y: 196 - srvJump, palette: VBPal.tamuPal, scale: 3)
+
+                    // Receiver faces LEFT toward the serve (no flipX!) and lunges into contact at u=0.48
+                    let digBump = (u >= 0.42 && u <= 0.60) ? sin(((u - 0.42) / 0.18) * .pi) : 0.0
+                    let rx = 152 - Int(digBump * 8.0)
+                    let ry = 212 + Int(digBump * 3.0)
+                    cv.drawSprite(VBSprites.playerDig, x: rx, y: ry, palette: VBPal.psuPal, scale: 3)
+
+                    // Ball path: toss -> serve arc over net -> forearm receive -> clean pass to target!
+                    let bx: Double
+                    let by: Double
+                    if u < serveEnd {
+                        let p = u / serveEnd
+                        bx = nLerp(50, 50, p)
+                        by = nLerp(192, 168, nEaseOut(p))
+                    } else if u < flightEnd {
+                        let p = (u - serveEnd) / (flightEnd - serveEnd)
+                        bx = nLerp(50, 158, p)
+                        by = nLerp(168, 224, p) - sin(p * .pi) * 68.0
+                        // Subtle pixel motion trail behind incoming serve
+                        for k in 1...3 {
+                            let tp = max(0.0, p - Double(k) * 0.06)
+                            let tx = Int(nLerp(50, 158, tp))
+                            let ty = Int(nLerp(168, 224, tp) - sin(tp * .pi) * 68.0)
+                            cv.fillRect(tx - 1, ty - 1, 3, 3, k == 1 ? NESPal.white : VBPal.psuSky)
+                        }
+                    } else if u < passEnd {
+                        let p = (u - flightEnd) / (passEnd - flightEnd)
+                        bx = nLerp(158, 122, p)
+                        by = nLerp(224, 142, p) - sin(p * .pi) * 44.0
+                        // Subtle emerald trail showing clean pass up to target!
+                        for k in 1...2 {
+                            let tp = max(0.0, p - Double(k) * 0.08)
+                            let tx = Int(nLerp(158, 122, tp))
+                            let ty = Int(nLerp(224, 142, tp) - sin(tp * .pi) * 44.0)
+                            cv.fillRect(tx - 1, ty - 1, 3, 3, VBPal.nebGreen)
+                        }
+                    } else {
+                        bx = 122
+                        by = 142
+                    }
+                    cv.drawSprite(VBSprites.volleyball, x: Int(bx) - 10, y: Int(by) - 10, palette: VBPal.ballPal, scale: 2)
+
+                    // Crisp receive burst right on forearm contact!
+                    if u >= 0.45 && u <= 0.62 {
+                        let rp = (u - 0.45) / 0.17
+                        VBSprites.drawFirework(cv, cx: 158, cy: 224, progress: rp, colorA: NESPal.white, colorB: VBPal.psuSky)
+                        cv.drawPanel(134, 192, 48, 16, fill: VBPal.nebGreen, border: NESPal.ink, innerTrim: NESPal.white, shadowOffset: 1)
+                        PixelFont.draw(cv, "DIG!", x: 158, y: 197, color: NESPal.ink, scale: 1, outline: nil, align: 1)
+                    } else if u >= 0.78 {
+                        cv.drawPanel(78, 114, 88, 16, fill: VBPal.nebGreen, border: NESPal.ink, innerTrim: NESPal.white, shadowOffset: 1)
+                        PixelFont.draw(cv, "PASS! NO ACE", x: 122, y: 119, color: NESPal.ink, scale: 1, outline: nil, align: 1)
+                    }
+
+                    cv.drawPanel(14, 274, 216, 52, fill: NESPal.cream, border: NESPal.ink, innerTrim: VBPal.psuSky)
+                    PixelFont.draw(cv, "ELITE SERVE-RECEIVE", x: 122, y: 283, color: packColor(0x0A4A9C), scale: 1, outline: nil, align: 1)
+                    cv.drawArcadeBar(28, 296, 188, 12, fraction: u < 0.48 ? 0.55 : 0.90, fill: VBPal.psuSky, segments: 10)
                     PixelFont.draw(cv, "TOUGHER PASSERS = FEWER ACES", x: 122, y: 312, color: NESPal.ink, scale: 1, outline: nil, align: 1)
                 } else {
-                    // Out-of-system serve -> giant double pixel block + defense takeover!
-                    let jump = Int(abs(sin(t * 8.0)) * 12.0)
-                    cv.drawSprite(VBSprites.playerJump, x: 64, y: 184 - jump, palette: VBPal.tamuPal, scale: 3)
-                    cv.drawSprite(VBSprites.playerJump, x: 120, y: 186 - jump, palette: VBPal.nebPal, scale: 3, flipX: true)
-                    cv.drawSprite(VBSprites.playerDig, x: 184, y: 218, palette: VBPal.psuPal, scale: 2, flipX: true)
-                    cv.drawSprite(VBSprites.volleyball, x: 104, y: 132 - jump / 2, palette: VBPal.ballPal, scale: 2)
+                    // One-shot out-of-system hit -> double block -> deflection (NO endless bobbing!)
+                    let u = nClamp((t - b4d) / max(1.0, b5a - b4d))
+                    let blkPhase = (u >= 0.16 && u <= 0.56) ? sin(((u - 0.16) / 0.40) * .pi) : 0.0
+                    let jump = Int(blkPhase * 16.0)
+                    cv.drawSprite(VBSprites.playerJump, x: 64, y: 186 - jump, palette: VBPal.tamuPal, scale: 3)
+                    cv.drawSprite(VBSprites.playerJump, x: 114, y: 186 - jump, palette: VBPal.nebPal, scale: 3, flipX: true)
+                    cv.drawSprite(VBSprites.playerDig, x: 184, y: 218, palette: VBPal.psuPal, scale: 2)
+
+                    let bx: Double
+                    let by: Double
+                    if u < 0.34 {
+                        let p = u / 0.34
+                        bx = nLerp(190, 108, p)
+                        by = nLerp(120, 162, p) - sin(p * .pi) * 18.0
+                    } else if u < 0.68 {
+                        let p = (u - 0.34) / 0.34
+                        bx = nLerp(108, 184, p)
+                        by = nLerp(162, 224, p) - sin(p * .pi) * 28.0
+                    } else {
+                        bx = 184
+                        by = 224
+                    }
+                    cv.drawSprite(VBSprites.volleyball, x: Int(bx) - 10, y: Int(by) - 10, palette: VBPal.ballPal, scale: 2)
+
+                    if u >= 0.32 && u <= 0.52 {
+                        VBSprites.drawFirework(cv, cx: 108, cy: 162, progress: (u - 0.32) / 0.20, colorA: VBPal.trendYellow, colorB: NESPal.white)
+                        cv.drawPanel(78, 118, 60, 16, fill: VBPal.trendYellow, border: NESPal.ink, innerTrim: NESPal.white, shadowOffset: 1)
+                        PixelFont.draw(cv, "BLOCK!", x: 108, y: 123, color: NESPal.ink, scale: 1, outline: nil, align: 1)
+                    }
 
                     cv.drawPanel(14, 270, 216, 54, fill: VBPal.boardDark, border: NESPal.ink, innerTrim: VBPal.trendYellow)
                     PixelFont.draw(cv, "GOAL: OUT OF SYSTEM!", x: 122, y: 280, color: VBPal.trendYellow, scale: 1, outline: nil, align: 1)
