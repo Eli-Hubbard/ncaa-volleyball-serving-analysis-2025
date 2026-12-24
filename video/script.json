@@ -1,160 +1,224 @@
 {
-  "title": "Who Beats the Serving Curve? (2025 NCAA D1 Women's Volleyball)",
-  "voice": "Samantha",
-  "rate_wpm": 168,
-  "slope_note": "Uses exact 0.25 (~4.0 errors per 1 ace) matching y = 0.25x + 0.95 (R^2 = 0.20) in the data and Final Analysis.ipynb",
-  "scenes": [
+  "meta": {
+    "title": "Who Beats the Serving Curve? (8-Bit NES Volleyball)",
+    "visual_style": "nes_gym_arcade_8bit",
+    "native_resolution": "270x480",
+    "scale_factor": 4,
+    "output_resolution": "1080x1920",
+    "voice": "Samantha",
+    "rate_wpm": 186,
+    "chiptune_bpm": 134,
+    "music_db_rel_vo": -18.5,
+    "slope_note": "Uses exact 0.25 (~4.0 errors per 1 ace) matching y = 0.25x + 0.95 (R^2 = 0.20) in wvb_teamseason_div1_2025.csv and Final Analysis.ipynb"
+  },
+  "beats": [
     {
-      "id": "scene1_hook",
-      "label": "The Hook",
-      "lead_pause": 0.25,
-      "beats": [
-        {
-          "id": "s1_a",
-          "text": "The 2025 national champions had the worst serving ratio of the three teams I tested,",
-          "caption": "The 2025 national champions had the worst serving ratio of the three teams I tested—",
-          "pause_after": 0.45
-        },
-        {
-          "id": "s1_b",
-          "text": "and it's actually a giant clue about college volleyball.",
-          "caption": "and it's actually a giant clue about college volleyball.",
-          "pause_after": 0.70
-        }
-      ]
+      "id": "s1_a",
+      "scene": "hook",
+      "scene_index": 1,
+      "scene_title": "VS MODE HOOK",
+      "text_display": "The 2025 national champions had the worst serving ratio of the three teams I tested—",
+      "text_tts": "The 2025 national champions had the worst serving ratio of the three teams I tested,",
+      "caption_chunks": ["2025 CHAMPS:", "WORST RATIO", "OF ALL THREE!"],
+      "accent_words": [{"word": "worst", "color": "amethyst"}, {"word": "champs", "color": "gold"}],
+      "lead_in_s": 0.14,
+      "pause_after_s": 0.26,
+      "sfx": "countdown, flip"
     },
     {
-      "id": "scene2_baseline",
-      "label": "The Baseline",
-      "lead_pause": 0.15,
-      "beats": [
-        {
-          "id": "s2_a",
-          "text": "I pulled every D1 women's volleyball team from 2025 and plotted service errors per set against aces per set.",
-          "caption": "I pulled every D1 women's volleyball team from 2025 and plotted service errors per set against aces per set.",
-          "pause_after": 0.48
-        },
-        {
-          "id": "s2_b",
-          "text": "Across the whole country, the slope is 0.25,",
-          "caption": "Across the whole country, the slope is 0.25—",
-          "pause_after": 0.45
-        },
-        {
-          "id": "s2_c",
-          "text": "meaning teams trade about four missed serves for every one extra ace.",
-          "caption": "meaning teams trade about four missed serves for every one extra ace.",
-          "pause_after": 0.72
-        }
-      ]
+      "id": "s1_b",
+      "scene": "hook",
+      "scene_index": 1,
+      "scene_title": "VS MODE HOOK",
+      "text_display": "and it's actually a giant clue about college volleyball.",
+      "text_tts": "and it's actually a giant clue about college volleyball.",
+      "caption_chunks": ["A GIANT CLUE", "ABOUT COLLEGE", "VOLLEYBALL!"],
+      "accent_words": [{"word": "clue", "color": "gold"}],
+      "lead_in_s": 0.0,
+      "pause_after_s": 0.34,
+      "sfx": "coin"
     },
     {
-      "id": "scene3_twist_intro",
-      "label": "The Plot Twist - Intro",
-      "lead_pause": 0.20,
-      "beats": [
-        {
-          "id": "s3_intro",
-          "text": "Now look at where three big names land relative to that yellow curve.",
-          "caption": "Now look at where three big names land relative to that yellow curve.",
-          "pause_after": 0.58
-        }
-      ]
+      "id": "s2_a",
+      "scene": "baseline",
+      "scene_index": 2,
+      "scene_title": "D1 SCOREBOARD",
+      "text_display": "I pulled every D1 women's volleyball team from 2025 and plotted service errors per set against aces per set.",
+      "text_tts": "I pulled every D1 women's volleyball team from 2025 and plotted service errors per set against aces per set.",
+      "caption_chunks": ["348 D1 TEAMS", "ERRORS / SET", "VS ACES / SET"],
+      "accent_words": [{"word": "348", "color": "gold"}, {"word": "aces", "color": "emerald"}],
+      "lead_in_s": 0.08,
+      "pause_after_s": 0.28,
+      "sfx": "flip"
     },
     {
-      "id": "scene3_nebraska",
-      "label": "Nebraska",
-      "lead_pause": 0.10,
-      "beats": [
-        {
-          "id": "s3_neb",
-          "text": "Nebraska, the number one seed, sits 0.12 aces below the line.",
-          "caption": "Nebraska, the #1 seed, sits 0.12 aces below the line.",
-          "pause_after": 0.60
-        }
-      ]
+      "id": "s2_b",
+      "scene": "baseline",
+      "scene_index": 2,
+      "scene_title": "D1 SCOREBOARD",
+      "text_display": "Across the whole country, the slope is 0.25—",
+      "text_tts": "Across the whole country, the slope is 0.25,",
+      "caption_chunks": ["D1 TRENDLINE:", "SLOPE = 0.25!"],
+      "accent_words": [{"word": "0.25", "color": "gold"}],
+      "lead_in_s": 0.0,
+      "pause_after_s": 0.26,
+      "sfx": "level_up"
     },
     {
-      "id": "scene3_pennst",
-      "label": "Penn State",
-      "lead_pause": 0.10,
-      "beats": [
-        {
-          "id": "s3_psu",
-          "text": "Penn State is 0.26 below.",
-          "caption": "Penn State is 0.26 below.",
-          "pause_after": 0.65
-        }
-      ]
+      "id": "s2_c",
+      "scene": "baseline",
+      "scene_index": 2,
+      "scene_title": "D1 SCOREBOARD",
+      "text_display": "meaning teams trade about four missed serves for every one extra ace.",
+      "text_tts": "meaning teams trade about four missed serves for every one extra ace.",
+      "caption_chunks": ["~4 ERRORS", "FOR EVERY", "1 EXTRA ACE!"],
+      "accent_words": [{"word": "4 errors", "color": "rose"}, {"word": "1 extra ace", "color": "emerald"}],
+      "lead_in_s": 0.0,
+      "pause_after_s": 0.38,
+      "sfx": "coin"
     },
     {
-      "id": "scene3_tamu",
-      "label": "Texas A&M",
-      "lead_pause": 0.15,
-      "beats": [
-        {
-          "id": "s3_tamu_a",
-          "text": "And Texas A and M, the actual national champions,",
-          "caption": "And Texas A&M—the actual national champions—",
-          "pause_after": 0.42
-        },
-        {
-          "id": "s3_tamu_b",
-          "text": "is 0.31 below, farthest from the curve of all three.",
-          "caption": "is 0.31 below, farthest from the curve of all three.",
-          "pause_after": 0.92
-        }
-      ]
+      "id": "s3_intro",
+      "scene": "twist",
+      "scene_index": 3,
+      "scene_title": "THE PLOT TWIST",
+      "text_display": "Now look at where three big names land relative to that yellow curve.",
+      "text_tts": "Now look at where three big names land relative to that yellow curve.",
+      "caption_chunks": ["3 BIG NAMES", "VS THE YELLOW", "CURVE!"],
+      "accent_words": [{"word": "yellow", "color": "gold"}],
+      "lead_in_s": 0.10,
+      "pause_after_s": 0.30,
+      "sfx": "whoosh"
     },
     {
-      "id": "scene4_insight",
-      "label": "The Insight",
-      "lead_pause": 0.25,
-      "beats": [
-        {
-          "id": "s4_a",
-          "text": "So are they just bad at serving?",
-          "caption": "So are they just bad at serving?",
-          "pause_after": 0.46
-        },
-        {
-          "id": "s4_b",
-          "text": "Usually, no.",
-          "caption": "Usually, no.",
-          "pause_after": 0.58
-        },
-        {
-          "id": "s4_c",
-          "text": "Top teams face way better serve-receive passers every night, and they aren't just chasing aces.",
-          "caption": "Top teams face way better serve-receive passers every night, and they aren't just chasing aces.",
-          "pause_after": 0.44
-        },
-        {
-          "id": "s4_d",
-          "text": "They're trying to knock opponents out of system so their block and defense can take over.",
-          "caption": "They're trying to knock opponents out of system so their block and defense can take over.",
-          "pause_after": 0.78
-        }
-      ]
+      "id": "s3_neb",
+      "scene": "twist",
+      "scene_index": 3,
+      "scene_title": "THE PLOT TWIST",
+      "text_display": "Nebraska, the #1 seed, sits 0.12 aces below the line.",
+      "text_tts": "Nebraska, the number one seed, sits 0.12 aces below the line.",
+      "caption_chunks": ["NEBRASKA (#1):", "-0.12 BELOW!"],
+      "accent_words": [{"word": "nebraska", "color": "emerald"}, {"word": "-0.12", "color": "emerald"}],
+      "lead_in_s": 0.04,
+      "pause_after_s": 0.30,
+      "sfx": "serve_pop"
     },
     {
-      "id": "scene5_cta",
-      "label": "Call to Action",
-      "lead_pause": 0.18,
-      "beats": [
-        {
-          "id": "s5_a",
-          "text": "Next, I'm testing whether aggressive serving actually tanks opponent hitting percentage.",
-          "caption": "Next, I'm testing whether aggressive serving actually tanks opponent hitting percentage.",
-          "pause_after": 0.45
-        },
-        {
-          "id": "s5_b",
-          "text": "Comment which team you want me to highlight.",
-          "caption": "Comment which team you want me to highlight.",
-          "pause_after": 1.80
-        }
-      ]
+      "id": "s3_psu",
+      "scene": "twist",
+      "scene_index": 3,
+      "scene_title": "THE PLOT TWIST",
+      "text_display": "Penn State is 0.26 below.",
+      "text_tts": "Penn State is 0.26 below.",
+      "caption_chunks": ["PENN ST (#25):", "-0.26 BELOW!"],
+      "accent_words": [{"word": "penn st", "color": "sapphire"}, {"word": "-0.26", "color": "sapphire"}],
+      "lead_in_s": 0.04,
+      "pause_after_s": 0.34,
+      "sfx": "serve_pop"
+    },
+    {
+      "id": "s3_tamu_a",
+      "scene": "twist",
+      "scene_index": 3,
+      "scene_title": "THE PLOT TWIST",
+      "text_display": "And Texas A&M—the actual national champions—",
+      "text_tts": "And Texas A and M, the actual national champions,",
+      "caption_chunks": ["AND TEXAS A&M", "2025 CHAMPS..."],
+      "accent_words": [{"word": "texas a&m", "color": "amethyst"}, {"word": "champs", "color": "gold"}],
+      "lead_in_s": 0.06,
+      "pause_after_s": 0.22,
+      "sfx": "flip"
+    },
+    {
+      "id": "s3_tamu_b",
+      "scene": "twist",
+      "scene_index": 3,
+      "scene_title": "THE PLOT TWIST",
+      "text_display": "is 0.31 below, farthest from the curve of all three.",
+      "text_tts": "is 0.31 below, farthest from the curve of all three.",
+      "caption_chunks": ["-0.31 BELOW!", "FARTHEST FROM", "THE CURVE!"],
+      "accent_words": [{"word": "-0.31", "color": "amethyst"}, {"word": "farthest", "color": "rose"}],
+      "lead_in_s": 0.0,
+      "pause_after_s": 0.44,
+      "sfx": "buzzer, shake"
+    },
+    {
+      "id": "s4_a",
+      "scene": "insight",
+      "scene_index": 4,
+      "scene_title": "THE REAL WHY",
+      "text_display": "So are they just bad at serving?",
+      "text_tts": "So are they just bad at serving?",
+      "caption_chunks": ["BAD AT", "SERVING?"],
+      "accent_words": [{"word": "bad", "color": "rose"}],
+      "lead_in_s": 0.12,
+      "pause_after_s": 0.24,
+      "sfx": "flip"
+    },
+    {
+      "id": "s4_b",
+      "scene": "insight",
+      "scene_index": 4,
+      "scene_title": "THE REAL WHY",
+      "text_display": "Usually, no.",
+      "text_tts": "Usually, no.",
+      "caption_chunks": ["USUALLY, NO!"],
+      "accent_words": [{"word": "no", "color": "emerald"}],
+      "lead_in_s": 0.0,
+      "pause_after_s": 0.30,
+      "sfx": "coin"
+    },
+    {
+      "id": "s4_c",
+      "scene": "insight",
+      "scene_index": 4,
+      "scene_title": "THE REAL WHY",
+      "text_display": "Top teams face way better serve-receive passers every night, and they aren't just chasing aces.",
+      "text_tts": "Top teams face way better serve-receive passers every night, and they aren't just chasing aces.",
+      "caption_chunks": ["ELITE PASSERS", "EVERY NIGHT—", "NOT JUST ACES!"],
+      "accent_words": [{"word": "elite passers", "color": "sapphire"}],
+      "lead_in_s": 0.0,
+      "pause_after_s": 0.26,
+      "sfx": "serve_pop"
+    },
+    {
+      "id": "s4_d",
+      "scene": "insight",
+      "scene_index": 4,
+      "scene_title": "THE REAL WHY",
+      "text_display": "They're trying to knock opponents out of system so their block and defense can take over.",
+      "text_tts": "They're trying to knock opponents out of system so their block and defense can take over.",
+      "caption_chunks": ["OUT OF SYSTEM!", "BLOCK + DEFENSE", "TAKE OVER!"],
+      "accent_words": [{"word": "out of system", "color": "gold"}, {"word": "block", "color": "emerald"}],
+      "lead_in_s": 0.0,
+      "pause_after_s": 0.42,
+      "sfx": "block_hit"
+    },
+    {
+      "id": "s5_a",
+      "scene": "cta",
+      "scene_index": 5,
+      "scene_title": "INSERT COIN",
+      "text_display": "Next, I'm testing whether aggressive serving actually tanks opponent hitting percentage.",
+      "text_tts": "Next, I'm testing whether aggressive serving actually tanks opponent hitting percentage.",
+      "caption_chunks": ["NEXT: SERVING", "VS OPPONENT", "HIT %!"],
+      "accent_words": [{"word": "hit %", "color": "gold"}],
+      "lead_in_s": 0.10,
+      "pause_after_s": 0.26,
+      "sfx": "level_up"
+    },
+    {
+      "id": "s5_b",
+      "scene": "cta",
+      "scene_index": 5,
+      "scene_title": "INSERT COIN",
+      "text_display": "Comment which team you want me to highlight.",
+      "text_tts": "Comment which team you want me to highlight.",
+      "caption_chunks": ["COMMENT", "YOUR TEAM!"],
+      "accent_words": [{"word": "comment", "color": "emerald"}],
+      "lead_in_s": 0.0,
+      "pause_after_s": 1.25,
+      "sfx": "coin"
     }
   ]
 }

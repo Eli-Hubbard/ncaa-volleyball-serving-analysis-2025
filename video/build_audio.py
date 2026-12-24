@@ -1,27 +1,30 @@
 #!/usr/bin/env python3
 """
-Beat-synced audio builder for "Who Beats the Serving Curve?" (9:16 vertical reel).
+Authentic 8-bit NES 2A03 Chiptune + Retro SFX Audio Engine for Volleyball Reels.
+Pure Python stdlib (no numpy/scipy/ffmpeg required!).
 
-Uses only Python stdlib + macOS built-in `say` and `afconvert` (no ffmpeg required).
-Each scene is composed of deliberate emphasis beats with breathing room between
-phrases so key stats land cleanly around ~155-165 WPM.
+Synthesizes an upbeat 134 BPM arcade sports chiptune bed (25% pulse lead,
+12.5% pulse harmony arpeggio, stepped 4-bit triangle bass, LFSR noise drums)
+plus crisp retro SFX synced directly from video/script.json:
+  countdown, flip, coin, level_up, whoosh, serve_pop, buzzer, block_hit, fanfare.
 
 Usage:
-  python3 video/build_audio.py                   # macOS Samantha VO + ambient pulse + SFX
-  python3 video/build_audio.py --use-existing-vo # reuse clips in video/audio/vo_clips/<beat_id>.wav
-  python3 video/build_audio.py --no-vo           # music + SFX only (record VO in CapCut/IG)
-  python3 video/build_audio.py --music track.wav # custom background music track
+  python3 video/build_audio.py                                  # default VO + chiptune + SFX
+  python3 video/build_audio.py --voice Daniel --rate 212        # MLB-style announcer voice
+  python3 video/build_audio.py --use-existing-vo                # clips in video/audio/vo_clips/<beat_id>.*
+  python3 video/build_audio.py --no-vo                          # chiptune + SFX only
+  python3 video/build_audio.py --music path/to/track.wav        # custom background track
 
 Outputs:
   video/audio/master_mix.wav   (48kHz stereo 16-bit PCM)
-  video/audio/timeline.json    (exact scene, beat, and caption timings for render_reel.swift)
+  video/audio/timeline.json    (NESTimeline-compatible JSON for RenderNESVolleyball.swift)
 """
 
 import argparse
 import json
 import math
 import os
-import random
+import re
 import struct
 import subprocess
 import wave
@@ -31,6 +34,21 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 AUDIO_DIR = os.path.join(BASE_DIR, "audio")
 VO_DIR = os.path.join(AUDIO_DIR, "vo_clips")
 SCRIPT_PATH = os.path.join(BASE_DIR, "script.json")
+
+
+def db_to_lin(db):
+    return 10.0 ** (db / 20.0)
+
+
+def midi_to_hz(m):
+    return 440.0 * (2.0 ** ((m - 69.0) / 12.0))
+
+
+def convert_to_wav_mono(src, dst):
+    subprocess.run(
+        ["afconvert", "-f", "WAVE", "-d", f"LEI16@{SR}", "-c", "1", src, dst],
+        check=True,
+    )
 
 
 def read_wav_mono(path):
@@ -62,10 +80,26 @@ def read_wav_mono(path):
     return mono
 
 
-def trim_silence(samples, thresh=0.008, pad_ms=32):
+def write_wav_stereo(path, left, right):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    n = min(len(left), len(right))
+    buf = bytearray(n * 4)
+    for i in range(n):
+        l = max(-0.97, min(0.97, left[i]))
+        r = max(-0.97, min(0.97, right[i]))
+        struct.pack_into("<hh", buf, i * 4, int(l * 32767), int(r * 32767))
+    with wave.open(path, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(buf)
+
+
+def trim_silence(samples, thresh_db=-42.0, pad_ms=20.0):
     if not samples:
         return samples
-    pad = int(SR * pad_ms / 1000)
+    thresh = db_to_lin(thresh_db)
+    pad = int(SR * pad_ms / 1000.0)
     start = 0
     for i, x in enumerate(samples):
         if abs(x) > thresh:
@@ -79,19 +113,45 @@ def trim_silence(samples, thresh=0.008, pad_ms=32):
     return samples[start:end]
 
 
-def normalize_peak(samples, target=0.84):
-    peak = max((abs(x) for x in samples), default=0.0)
-    if peak < 1e-6:
+def normalize_voice(samples, target_rms_db=-15.4):
+    if not samples:
         return samples
-    gain = target / peak
-    return [x * gain for x in samples]
+    # Simple one-pole high-pass (~85 Hz) + active RMS leveling
+    alpha = math.exp(-2.0 * math.pi * 85.0 / SR)
+    y = [0.0] * len(samples)
+    prev_x = samples[0]
+    prev_y = 0.0
+    for i, x in enumerate(samples):
+        val = alpha * (prev_y + x - prev_x)
+        y[i] = val
+        prev_x = x
+        prev_y = val
+    sq = [v * v for v in y if abs(v) > 0.015]
+    rms = math.sqrt(sum(sq) / len(sq)) if len(sq) > 80 else math.sqrt(sum(v * v for v in y) / max(1, len(y)))
+    if rms > 1e-5:
+        gain = min(6.5, db_to_lin(target_rms_db) / rms)
+        y = [v * gain for v in y]
+    fade = min(int(SR * 0.007), len(y) // 4)
+    for i in range(fade):
+        u = i / max(1, fade)
+        y[i] *= u
+        y[-1 - i] *= u
+    return [soft_limit_sample(v, 0.84) for v in y]
 
 
-def convert_to_wav(src, dst, channels=1):
-    subprocess.run(
-        ["afconvert", "-f", "WAVE", "-d", f"LEI16@{SR}", "-c", str(channels), src, dst],
-        check=True,
-    )
+def soft_limit_sample(v, ceiling=0.88):
+    knee = 0.68
+    a = abs(v)
+    if a <= knee:
+        return v
+    head = ceiling - knee
+    return math.copysign(knee + head * math.tanh((a - knee) / max(head, 1e-6)), v)
+
+
+def rms_of(samples):
+    if not samples:
+        return 0.0
+    return math.sqrt(sum(x * x for x in samples) / len(samples))
 
 
 def ensure_beat_clip(beat, voice, rate_wpm, use_existing):
@@ -102,401 +162,434 @@ def ensure_beat_clip(beat, voice, rate_wpm, use_existing):
         for cand in (wav_path, aiff_path, m4a_path):
             if os.path.exists(cand) and os.path.getsize(cand) > 8192:
                 if cand != wav_path:
-                    convert_to_wav(cand, wav_path, channels=1)
+                    convert_to_wav_mono(cand, wav_path)
                 return wav_path
     if os.path.exists(aiff_path) and os.path.getsize(aiff_path) > 8192:
-        convert_to_wav(aiff_path, wav_path, channels=1)
+        convert_to_wav_mono(aiff_path, wav_path)
         return wav_path
     if os.path.exists(wav_path) and os.path.getsize(wav_path) > 8192:
         return wav_path
     subprocess.run(
-        ["say", "-v", voice, "-r", str(rate_wpm), "-o", aiff_path, beat["text"]],
+        ["say", "-v", voice, "-r", str(rate_wpm), "-o", aiff_path, beat["text_tts"]],
         check=True,
     )
-    convert_to_wav(aiff_path, wav_path, channels=1)
+    convert_to_wav_mono(aiff_path, wav_path)
     return wav_path
 
 
-def write_wav_stereo(path, left, right):
-    n = min(len(left), len(right))
-    buf = bytearray(n * 4)
+# ---------------------------------------------------------------------------
+# Authentic NES 2A03 Waveforms (pure stdlib)
+# ---------------------------------------------------------------------------
+
+def pulse_wave(freq, dur_s, duty=0.25, gain=0.25, env_decay=6.0):
+    n = max(1, int(SR * dur_s))
+    out = [0.0] * n
+    att = max(1, int(SR * 0.0025))
+    rel = max(1, int(SR * 0.006))
     for i in range(n):
-        l = max(-1.0, min(1.0, left[i]))
-        r = max(-1.0, min(1.0, right[i]))
-        struct.pack_into("<hh", buf, i * 4, int(l * 32767), int(r * 32767))
-    with wave.open(path, "wb") as w:
-        w.setnchannels(2)
-        w.setsampwidth(2)
-        w.setframerate(SR)
-        w.writeframes(buf)
+        t = i / SR
+        ph = (freq * t) % 1.0
+        w = 1.0 if ph < duty else -1.0
+        env = math.exp(-t * env_decay)
+        if i < att:
+            env *= i / att
+        elif i >= n - rel:
+            env *= (n - 1 - i) / rel
+        out[i] = w * env * gain
+    return out
 
 
-def mix_into(buf_l, buf_r, samples, start_sec, gain=1.0, pan=0.0):
-    idx0 = int(start_sec * SR)
-    angle = (pan + 1.0) * (math.pi / 4.0)
-    gl = gain * math.cos(angle)
-    gr = gain * math.sin(angle)
-    n = len(buf_l)
-    for i, x in enumerate(samples):
-        j = idx0 + i
+def nes_triangle(freq, dur_s, gain=0.24):
+    """Authentic 16-step quantized NES triangle bass."""
+    n = max(1, int(SR * dur_s))
+    out = [0.0] * n
+    rel = max(1, int(SR * 0.008))
+    for i in range(n):
+        t = i / SR
+        ph = (freq * t) % 1.0
+        tri = 4.0 * ph - 1.0 if ph < 0.5 else 3.0 - 4.0 * ph
+        # Quantize to 16 discrete NES steps
+        stepped = round(tri * 7.5) / 7.5
+        env = 1.0
+        if i >= n - rel:
+            env = (n - 1 - i) / rel
+        out[i] = stepped * env * gain
+    return out
+
+
+def lfsr_noise(dur_s, step_hz=4800.0, gain=0.14, decay=36.0, seed=1):
+    """Crisp stepped NES LFSR pseudo-random noise burst."""
+    n = max(1, int(SR * dur_s))
+    hold = max(1, int(SR / max(200.0, step_hz)))
+    reg = (0xACE1 ^ (seed * 733)) & 0x7FFF
+    if reg == 0:
+        reg = 1
+    out = [0.0] * n
+    val = 1.0
+    for i in range(n):
+        if i % hold == 0:
+            bit = ((reg >> 0) ^ (reg >> 1)) & 1
+            reg = (reg >> 1) | (bit << 14)
+            val = 1.0 if (reg & 1) else -1.0
+        t = i / SR
+        out[i] = val * math.exp(-t * decay) * gain
+    return out
+
+
+def lowpass_inplace(buf, cutoff_hz=4200.0):
+    alpha = 1.0 - math.exp(-2.0 * math.pi * cutoff_hz / SR)
+    y = 0.0
+    for i, x in enumerate(buf):
+        y += alpha * (x - y)
+        buf[i] = y
+
+
+def place_stereo(out_l, out_r, sig, t0_s, pan=0.5, gain=1.0):
+    i0 = int(round(t0_s * SR))
+    n = len(out_l)
+    gl = gain * (1.0 - pan * 0.4)
+    gr = gain * (0.6 + pan * 0.4)
+    for i, x in enumerate(sig):
+        j = i0 + i
         if 0 <= j < n:
-            buf_l[j] += x * gl
-            buf_r[j] += x * gr
+            out_l[j] += x * gl
+            out_r[j] += x * gr
 
 
-def synth_whoosh(dur=0.52, reverse=False, pitch_lo=180, pitch_hi=1150):
-    rng = random.Random(42 if not reverse else 99)
-    n = int(dur * SR)
+def concat_sfx(parts):
+    out = []
+    for p in parts:
+        out.extend(p)
+    return out
+
+
+def sfx_coin():
+    return concat_sfx([
+        pulse_wave(midi_to_hz(83), 0.065, duty=0.50, gain=0.34, env_decay=6.0),
+        pulse_wave(midi_to_hz(88), 0.165, duty=0.50, gain=0.32, env_decay=12.0),
+    ])
+
+
+def sfx_flip():
+    return pulse_wave(midi_to_hz(79), 0.045, duty=0.125, gain=0.22, env_decay=28.0)
+
+
+def sfx_countdown():
+    return concat_sfx([
+        pulse_wave(midi_to_hz(67), 0.09, duty=0.25, gain=0.28, env_decay=14.0),
+        [0.0] * int(SR * 0.04),
+        pulse_wave(midi_to_hz(79), 0.16, duty=0.25, gain=0.30, env_decay=10.0),
+    ])
+
+
+def sfx_level_up():
+    notes = [72, 76, 79, 84]
+    return concat_sfx([pulse_wave(midi_to_hz(m), 0.065, duty=0.25, gain=0.26, env_decay=10.0) for m in notes])
+
+
+def sfx_serve_pop():
+    n = int(SR * 0.12)
+    pop = lfsr_noise(0.045, step_hz=3200.0, gain=0.36, decay=60.0, seed=31)
+    tone = pulse_wave(midi_to_hz(64), 0.09, duty=0.50, gain=0.28, env_decay=26.0)
     out = [0.0] * n
-    lp = 0.0
-    bp = 0.0
-    for i in range(n):
-        t = i / n
-        u = (1.0 - t) if reverse else t
-        env = math.sin(math.pi * t) ** 1.5
-        cutoff = pitch_lo + (pitch_hi - pitch_lo) * (u ** 1.65)
-        alpha = min(0.95, 2.0 * math.pi * cutoff / SR)
-        noise = rng.uniform(-1.0, 1.0)
-        lp += alpha * (noise - lp)
-        bp = 0.86 * bp + 0.14 * (noise - lp)
-        out[i] = (0.72 * lp + 0.28 * bp) * env
-    return normalize_peak(out, 0.50)
+    for i in range(min(n, len(pop))):
+        out[i] += pop[i]
+    for i in range(min(n, len(tone))):
+        out[i] += tone[i]
+    return out
 
 
-def synth_bass_hit(dur=0.65):
-    n = int(dur * SR)
+def sfx_block_hit():
+    n = int(SR * 0.18)
+    thump = nes_triangle(110.0, 0.12, gain=0.45)
+    snap = lfsr_noise(0.075, step_hz=2600.0, gain=0.40, decay=38.0, seed=17)
     out = [0.0] * n
-    phase = 0.0
-    for i in range(n):
-        t = i / SR
-        freq = 86.0 * math.exp(-t * 4.5) + 42.0
-        phase += 2.0 * math.pi * freq / SR
-        env = math.exp(-t * 5.2) * min(1.0, t / 0.006)
-        out[i] = math.tanh(1.5 * math.sin(phase)) * env
-    return normalize_peak(out, 0.68)
+    for i in range(min(n, len(thump))):
+        out[i] += thump[i]
+    for i in range(min(n, len(snap))):
+        out[i] += snap[i]
+    return out
 
 
-def synth_chime_pop(freq=440.0, dur=0.38):
-    """Warm, refined glass-marimba chime pop (luxurious, never harsh)."""
-    n = int(dur * SR)
-    out = [0.0] * n
-    for i in range(n):
-        t = i / SR
-        env = min(1.0, t / 0.005) * math.exp(-t * 10.5)
-        s = (
-            math.sin(2.0 * math.pi * freq * t)
-            + 0.28 * math.sin(2.0 * math.pi * (freq * 2.0) * t) * math.exp(-t * 14.0)
-            + 0.10 * math.sin(2.0 * math.pi * (freq * 3.0) * t) * math.exp(-t * 22.0)
-        )
-        out[i] = s * env
-    return normalize_peak(out, 0.56)
+def sfx_buzzer():
+    return concat_sfx([
+        pulse_wave(140.0, 0.11, duty=0.50, gain=0.30, env_decay=5.0),
+        pulse_wave(108.0, 0.18, duty=0.50, gain=0.32, env_decay=7.0),
+    ])
 
 
-def synth_riser(dur=1.45):
-    rng = random.Random(7)
-    n = int(dur * SR)
-    out = [0.0] * n
-    phase = 0.0
-    lp = 0.0
-    for i in range(n):
-        u = i / n
-        env = (u ** 2.2) * math.sin(math.pi * min(1.0, (1.0 - u) * 9.0))
-        freq = 196.0 * (2.0 ** (u * 1.25))
-        phase += 2.0 * math.pi * freq / SR
-        cutoff = 320.0 + 2800.0 * (u ** 2.1)
-        alpha = min(0.95, 2.0 * math.pi * cutoff / SR)
-        lp += alpha * (rng.uniform(-1.0, 1.0) - lp)
-        out[i] = (0.48 * math.sin(phase) + 0.52 * lp) * env
-    return normalize_peak(out, 0.40)
-
-
-def synth_shimmer(dur=1.65):
-    """Warm champagne harmonic sweep synced to the regression line draw."""
-    n = int(dur * SR)
-    out = [0.0] * n
-    freqs = [440.0, 554.37, 659.25, 880.0]  # A4, C#5, E5, A5 warm maj7 sheen
+def sfx_whoosh():
+    n = int(SR * 0.22)
+    out = lfsr_noise(0.22, step_hz=3600.0, gain=0.24, decay=8.0, seed=55)
     for i in range(n):
         u = i / n
-        t = i / SR
-        env = math.sin(math.pi * u) ** 1.35
-        s = 0.0
-        for k, f in enumerate(freqs):
-            local = max(0.0, u - k * 0.11)
-            if local > 0:
-                s += math.sin(2.0 * math.pi * f * t) * math.exp(-local * 2.1) * 0.25
-        out[i] = s * env
-    return normalize_peak(out, 0.34)
+        out[i] *= math.sin(math.pi * u)
+    return out
 
 
-def synth_music_bed(total_dur, bpm=92.0):
-    """Refined atmospheric ambient pulse (slower, warmer, editorial sports-doc vibe)."""
-    n = int(total_dur * SR)
-    left = [0.0] * n
-    right = [0.0] * n
-    beat = 60.0 / bpm
-    bar = beat * 4.0
-    # Lush editorial chord progression: Am9 -> Fmaj9 -> Cmaj9 -> G6
-    chords = [
-        [220.00, 246.94, 261.63, 329.63],  # Am9
-        [174.61, 220.00, 261.63, 329.63],  # Fmaj7
-        [130.81, 196.00, 246.94, 293.66],  # Cmaj9
-        [196.00, 246.94, 293.66, 329.63],  # G6
+def sfx_fanfare():
+    seq = [(72, 0.08), (76, 0.08), (79, 0.08), (84, 0.14), (79, 0.08), (84, 0.34)]
+    return concat_sfx([pulse_wave(midi_to_hz(m), d, duty=0.25, gain=0.26, env_decay=5.5) for m, d in seq])
+
+
+SFX_BUILDERS = {
+    "coin": sfx_coin,
+    "flip": sfx_flip,
+    "countdown": sfx_countdown,
+    "level_up": sfx_level_up,
+    "serve_pop": sfx_serve_pop,
+    "block_hit": sfx_block_hit,
+    "buzzer": sfx_buzzer,
+    "whoosh": sfx_whoosh,
+    "fanfare": sfx_fanfare,
+}
+
+
+def build_nes_chiptune_bed(n_samples, bpm=134.0):
+    """Sunny, upbeat 134 BPM NES gym-arcade chiptune theme (C major / G / Am / F)."""
+    step_s = (60.0 / bpm) / 2.0  # eighth-note grid
+    total_steps = int(math.ceil((n_samples / SR) / step_s)) + 2
+    buf_l = [0.0] * n_samples
+    buf_r = [0.0] * n_samples
+
+    # Original bright volleyball arcade melody (64 eighth-note steps = 8 bars)
+    lead_seq = [
+        76, 79, 84, None, 83, 79, 76, None,
+        74, 79, 83, None, 81, 79, 74, None,
+        72, 76, 81, None, 79, 76, 72, None,
+        74, 77, 81, 79, 77, None, 74, 71,
+        76, 79, 84, 88, 86, 84, 79, None,
+        79, 83, 86, None, 84, 83, 79, None,
+        77, 81, 84, None, 81, 77, 79, None,
+        83, 79, 81, 79, 76, 74, 72, None,
     ]
-    roots = [55.00, 43.65, 65.41, 49.00]
-    rng = random.Random(2025)
-    lp_hat = 0.0
+    chord_roots = [48, 43, 45, 41, 48, 43, 41, 43]  # C G Am F C G F G
+    arp_offsets = [0, 4, 7, 12]
 
-    for i in range(n):
-        t = i / SR
-        bar_idx = int(t / bar)
-        ch_idx = bar_idx % len(chords)
-        bar_pos = t - bar_idx * bar
-        beat_idx = int(t / beat)
-        beat_pos = t - beat_idx * beat
+    for s in range(total_steps):
+        t0 = s * step_s
+        step_in_loop = s % 64
+        bar = step_in_loop // 8
+        beat8 = step_in_loop % 8
 
-        fade_in = min(1.0, t / 0.55)
-        fade_out = min(1.0, max(0.0, (total_dur - t) / 2.4))
-        fade = fade_in * (fade_out ** 1.4)
+        note = lead_seq[step_in_loop]
+        if note is not None:
+            ndur = step_s * (1.30 if (beat8 == 2 or beat8 == 6) else 0.78)
+            w = pulse_wave(midi_to_hz(note), ndur, duty=0.25, gain=0.14, env_decay=6.8)
+            place_stereo(buf_l, buf_r, w, t0, pan=0.40)
 
-        # Warm slow stereo pad
-        pad_l = 0.0
-        pad_r = 0.0
-        c_env = 0.72 + 0.28 * (0.5 - 0.5 * math.cos(2.0 * math.pi * (bar_pos / bar)))
-        for k, f in enumerate(chords[ch_idx]):
-            det = 0.30 * (k - 1.5)
-            pad_l += math.sin(2.0 * math.pi * (f - det) * t) * 0.12
-            pad_r += math.sin(2.0 * math.pi * (f + det) * t) * 0.12
-        pad_l *= c_env
-        pad_r *= c_env
+        root = chord_roots[bar]
+        if beat8 % 2 == 1:
+            arp_note = root + 12 + arp_offsets[beat8 % 4]
+            w2 = pulse_wave(midi_to_hz(arp_note), step_s * 0.56, duty=0.125, gain=0.062, env_decay=12.0)
+            place_stereo(buf_l, buf_r, w2, t0, pan=0.66)
 
-        # Soft deep bass note on beat 1 and beat 3
-        half_pos = t % (beat * 2.0)
-        b_env = min(1.0, half_pos / 0.025) * math.exp(-half_pos * 1.9)
-        bass = math.sin(2.0 * math.pi * roots[ch_idx] * t) * b_env * 0.24
+        if beat8 % 2 == 0:
+            bass_note = root
+            if beat8 == 2:
+                bass_note = root + 4
+            elif beat8 == 4:
+                bass_note = root + (7 if bar % 2 == 0 else -5)
+            elif beat8 == 6:
+                bass_note = root + 7
+            tb = nes_triangle(midi_to_hz(bass_note), step_s * 1.48, gain=0.24)
+            place_stereo(buf_l, buf_r, tb, t0, pan=0.50)
 
-        # Subtle heartbeat kick on beats 1 and 3
-        kick = 0.0
-        if beat_idx % 2 == 0 and beat_pos < 0.26:
-            kf = 76.0 * math.exp(-beat_pos * 22.0) + 44.0
-            kick = math.sin(2.0 * math.pi * kf * beat_pos) * math.exp(-beat_pos * 16.0) * 0.20
-
-        # Delicate felt-piano / harp eighth-note pulse
-        eighth = beat * 0.5
-        e_idx = int(t / eighth)
-        e_pos = t - e_idx * eighth
-        note = chords[ch_idx][e_idx % len(chords[ch_idx])] * (2.0 if (e_idx % 8) >= 4 else 1.0)
-        p_env = min(1.0, e_pos / 0.010) * math.exp(-e_pos * 6.5)
-        pluck = (math.sin(2.0 * math.pi * note * t) + 0.12 * math.sin(4.0 * math.pi * note * t)) * p_env * 0.070
-        p_pan = 0.32 if (e_idx % 2 == 0) else -0.32
-
-        # Whisper-soft brushed shaker on offbeats
-        hat = 0.0
-        if (e_idx % 2 == 1) and e_pos < 0.055:
-            noise = rng.uniform(-1.0, 1.0)
-            lp_hat = 0.72 * lp_hat + 0.28 * noise
-            hat = (noise - lp_hat) * math.exp(-e_pos * 68.0) * 0.042
-
-        left[i] = (pad_l + bass + kick + hat + pluck * (1.0 - p_pan * 0.5)) * fade
-        right[i] = (pad_r + bass + kick + hat + pluck * (1.0 + p_pan * 0.5)) * fade
-
-    return left, right
-
-
-def build_vo_envelope(vo_track, window_ms=55):
-    win = max(1, int(SR * window_ms / 1000))
-    n = len(vo_track)
-    env = [0.0] * n
-    acc = 0.0
-    for i in range(n):
-        v = abs(vo_track[i])
-        acc += (v - acc) * (1.0 / win)
-        env[i] = min(1.0, acc * 7.5)
-    return env
-
-
-def make_caption_chunks(text, start_sec, end_sec, max_words=4):
-    """Split a single beat caption into balanced, calm 2-4 word phrases."""
-    words = text.split()
-    chunks = []
-    i = 0
-    while i < len(words):
-        rem = len(words) - i
-        if rem == 5:
-            take = 3
-        elif rem <= max_words:
-            take = rem
+        if beat8 == 2 or beat8 == 6:
+            sn = lfsr_noise(0.082, step_hz=4200.0, gain=0.105, decay=38.0, seed=s + 11)
+            place_stereo(buf_l, buf_r, sn, t0, pan=0.52)
         else:
-            take = 3 if rem % 3 == 0 else max_words
-        group = words[i:i+take]
-        for j, w in enumerate(group[:-1]):
-            if w.endswith((".", "?", "!", ",", "—")):
-                group = group[:j+1]
-                break
-        chunks.append(" ".join(group))
-        i += len(group)
-    dur = max(0.25, end_sec - start_sec)
-    weights = [max(2.5, len(c.replace(" ", "")) + 2.5) for c in chunks]
+            hh = lfsr_noise(0.028, step_hz=11000.0, gain=0.042, decay=90.0, seed=s + 77)
+            place_stereo(buf_l, buf_r, hh, t0, pan=0.48)
+
+    lowpass_inplace(buf_l, 4200.0)
+    lowpass_inplace(buf_r, 4200.0)
+    return buf_l, buf_r
+
+
+def make_chunks_timing(chunks, start_s, end_s):
+    dur = max(0.2, end_s - start_s)
+    weights = [max(2.0, len(c.replace(" ", "")) + 2.0) for c in chunks]
     wsum = sum(weights)
-    t = start_sec
-    result = []
+    t = start_s
+    out = []
     for c, wt in zip(chunks, weights):
         cd = dur * (wt / wsum)
-        result.append({"text": c, "start": round(t, 3), "end": round(t + cd, 3)})
+        out.append({"text": c, "start": round(t, 4), "end": round(t + cd, 4)})
         t += cd
-    return result
+    return out
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--no-vo", action="store_true", help="Export music + SFX only")
+    parser.add_argument("--no-vo", action="store_true", help="Chiptune + SFX only")
     parser.add_argument("--use-existing-vo", action="store_true", help="Reuse clips in video/audio/vo_clips/")
-    parser.add_argument("--music", default=None, help="Optional custom background music track")
+    parser.add_argument("--voice", default=None, help="Override macOS voice (e.g. Daniel, Samantha)")
+    parser.add_argument("--rate", type=int, default=None, help="Override macOS say rate")
+    parser.add_argument("--bpm", type=float, default=None, help="Override chiptune BPM")
+    parser.add_argument("--music-db", type=float, default=None, help="Music level relative to VO (dB)")
+    parser.add_argument("--music", default=None, help="Custom background music file")
     args = parser.parse_args()
 
     os.makedirs(VO_DIR, exist_ok=True)
     with open(SCRIPT_PATH) as f:
-        cfg = json.load(f)
+        data = json.load(f)
+    meta = data["meta"]
+    beats = data["beats"]
 
-    timeline_scenes = []
-    beat_audio = {}
-    beat_map = {}
+    voice = args.voice or meta.get("voice", "Samantha")
+    rate_wpm = int(args.rate or meta.get("rate_wpm", 198))
+    bpm = float(args.bpm or meta.get("chiptune_bpm", 134.0))
+    music_db = float(args.music_db if args.music_db is not None else meta.get("music_db_rel_vo", -18.5))
+
+    tl_beats = []
+    clips = []
+    scene_map = {}
     cursor = 0.0
-    total_words = 0
-    total_speech_sec = 0.0
 
-    for s in cfg["scenes"]:
-        scene_start = cursor
-        cursor += s.get("lead_pause", 0.15)
-        scene_beats = []
-        scene_captions = []
-        vo_start = None
-        vo_end = None
+    for idx, b in enumerate(beats):
+        wav_path = ensure_beat_clip(b, voice, rate_wpm, args.use_existing_vo)
+        clip = normalize_voice(trim_silence(read_wav_mono(wav_path)))
+        vo_dur = len(clip) / SR
+        lead = float(b.get("lead_in_s", 0.0))
+        pause = float(b.get("pause_after_s", 0.25))
+        start = cursor
+        v0 = start + lead
+        v1 = v0 + vo_dur
+        end = v1 + pause
 
-        for b in s["beats"]:
-            wav_path = ensure_beat_clip(b, cfg["voice"], cfg["rate_wpm"], args.use_existing_vo)
-            samples = normalize_peak(trim_silence(read_wav_mono(wav_path)), 0.85)
-            dur = len(samples) / SR
-            b_start = cursor
-            b_end = b_start + dur
-            if vo_start is None:
-                vo_start = b_start
-            vo_end = b_end
-
-            beat_audio[b["id"]] = samples
-            b_info = {
-                "id": b["id"],
-                "text": b["text"],
-                "start": round(b_start, 3),
-                "end": round(b_end, 3),
-                "pause_after": b.get("pause_after", 0.35),
+        ch_list = make_chunks_timing(b["caption_chunks"], v0, v1)
+        rec = {
+            "id": b["id"],
+            "index": idx,
+            "scene": b["scene"],
+            "scene_index": int(b["scene_index"]),
+            "scene_title": b["scene_title"],
+            "start": round(start, 4),
+            "vo_start": round(v0, 4),
+            "vo_end": round(v1, 4),
+            "end": round(end, 4),
+            "vo_duration": round(vo_dur, 4),
+            "pause_after": round(pause, 4),
+            "display_text": b["text_display"],
+            "accent_words": b.get("accent_words", []),
+            "caption_chunks": ch_list,
+            "sfx": b.get("sfx", ""),
+        }
+        tl_beats.append(rec)
+        clips.append(clip)
+        si = rec["scene_index"]
+        if si not in scene_map:
+            scene_map[si] = {
+                "scene_index": si,
+                "scene": b["scene"],
+                "title": b["scene_title"],
+                "start": rec["start"],
+                "end": rec["end"],
+                "beat_ids": [b["id"]],
             }
-            scene_beats.append(b_info)
-            beat_map[b["id"]] = b_info
-            scene_captions.extend(make_caption_chunks(b.get("caption", b["text"]), b_start, b_end))
+        else:
+            scene_map[si]["end"] = rec["end"]
+            scene_map[si]["beat_ids"].append(b["id"])
+        cursor = end
 
-            total_words += len(b.get("caption", b["text"]).split())
-            total_speech_sec += dur
-            cursor = b_end + b.get("pause_after", 0.35)
-
-        scene_end = cursor
-        timeline_scenes.append({
-            "id": s["id"],
-            "label": s["label"],
-            "scene_start": round(scene_start, 3),
-            "vo_start": round(vo_start, 3),
-            "vo_end": round(vo_end, 3),
-            "scene_end": round(scene_end, 3),
-            "beats": scene_beats,
-            "captions": scene_captions,
-        })
-
-    total_dur = round(cursor, 3)
+    total_dur = cursor
     n_samples = int(math.ceil(total_dur * SR))
-    vo_mono = [0.0] * n_samples
-    for b_id, b_info in beat_map.items():
-        idx0 = int(b_info["start"] * SR)
-        for i, x in enumerate(beat_audio[b_id]):
-            if idx0 + i < n_samples:
-                vo_mono[idx0 + i] += x
 
-    out_l = [0.0] * n_samples
-    out_r = [0.0] * n_samples
+    vo_bus = [0.0] * n_samples
+    for rec, clip in zip(tl_beats, clips):
+        i0 = int(round(rec["vo_start"] * SR))
+        for i, x in enumerate(clip):
+            if i0 + i < n_samples:
+                vo_bus[i0 + i] += x
 
     if args.music:
-        tmp_music = os.path.join(AUDIO_DIR, "_music_converted.wav")
-        convert_to_wav(args.music, tmp_music, channels=1)
-        m = normalize_peak(read_wav_mono(tmp_music), 0.7)
-        os.remove(tmp_music)
+        tmp_m = os.path.join(AUDIO_DIR, "_music_converted.wav")
+        convert_to_wav_mono(args.music, tmp_m)
+        m = read_wav_mono(tmp_m)
+        os.remove(tmp_m)
         bed_l = [m[i % len(m)] for i in range(n_samples)]
         bed_r = list(bed_l)
     else:
-        bed_l, bed_r = synth_music_bed(total_dur, bpm=92.0)
+        bed_l, bed_r = build_nes_chiptune_bed(n_samples, bpm=bpm)
 
-    vo_env = build_vo_envelope(vo_mono) if not args.no_vo else [0.0] * n_samples
-    base_music_gain = 0.22 if args.no_vo else 0.125  # warm, understated bed
+    bed_rms = max(1e-6, math.sqrt((rms_of(bed_l) ** 2 + rms_of(bed_r) ** 2) * 0.5))
+    target_bed_lin = db_to_lin(-15.4 + (music_db if not args.no_vo else music_db + 5.5))
+    bed_scale = target_bed_lin / bed_rms
+
+    # Smooth sidechain ducking so chiptune bounces between lines & sits neatly under VO
+    out_l = [0.0] * n_samples
+    out_r = [0.0] * n_samples
+    env = 0.0
+    att = 1.0 / (SR * 0.04)
     for i in range(n_samples):
-        duck = 1.0 - 0.44 * vo_env[i]
-        out_l[i] += bed_l[i] * base_music_gain * duck
-        out_r[i] += bed_r[i] * base_music_gain * duck
+        if not args.no_vo:
+            env += (abs(vo_bus[i]) - env) * att
+            duck = 1.0 - 0.50 * min(1.0, env / 0.065)
+            duck = max(0.45, min(1.0, duck))
+            out_l[i] = vo_bus[i] + bed_l[i] * bed_scale * duck
+            out_r[i] = vo_bus[i] + bed_r[i] * bed_scale * duck
+        else:
+            out_l[i] = bed_l[i] * bed_scale
+            out_r[i] = bed_r[i] * bed_scale
 
-    if not args.no_vo:
-        for i in range(n_samples):
-            out_l[i] += vo_mono[i] * 0.90
-            out_r[i] += vo_mono[i] * 0.90
+    # Synced retro SFX cues
+    prev_scene = None
+    for idx, rec in enumerate(tl_beats):
+        t0 = rec["vo_start"]
+        if prev_scene is not None and rec["scene_index"] != prev_scene:
+            place_stereo(out_l, out_r, sfx_whoosh(), max(0.0, t0 - 0.14), pan=0.5, gain=0.42)
+        prev_scene = rec["scene_index"]
+        tokens = [x.strip().lower() for x in re.split(r"[,;\s]+", rec["sfx"]) if x.strip()]
+        offset = 0.0
+        for tok in tokens:
+            fn = SFX_BUILDERS.get(tok)
+            if fn is not None:
+                place_stereo(out_l, out_r, fn(), max(0.0, t0 + offset), pan=0.5, gain=0.40)
+                offset += 0.24
+        if idx == len(tl_beats) - 1:
+            place_stereo(out_l, out_r, sfx_fanfare(), rec["vo_end"] + 0.06, pan=0.5, gain=0.34)
 
-    # Synced luxury SFX cues
-    mix_into(out_l, out_r, synth_bass_hit(0.65), 0.0, gain=0.25, pan=0.0)
-    mix_into(out_l, out_r, synth_whoosh(0.52, reverse=False), 0.02, gain=0.13, pan=0.0)
+    # Gentle fade out on tail + soft limiter
+    fo = min(int(SR * 0.65), n_samples // 4)
+    for i in range(fo):
+        u = 1.0 - (i / max(1, fo))
+        out_l[n_samples - fo + i] *= u
+        out_r[n_samples - fo + i] *= u
+    out_l = [soft_limit_sample(v, 0.88) for v in out_l]
+    out_r = [soft_limit_sample(v, 0.88) for v in out_r]
 
-    # Shimmer synced to regression line draw ("Across the whole country, the slope is 0.25")
-    mix_into(out_l, out_r, synth_shimmer(1.65), beat_map["s2_b"]["start"] - 0.15, gain=0.15, pan=0.0)
+    wav_out = os.path.join(AUDIO_DIR, "master_mix.wav")
+    write_wav_stereo(wav_out, out_l, out_r)
 
-    # Zoom-in whoosh on Scene 3 intro
-    by_id = {s["id"]: s for s in timeline_scenes}
-    mix_into(out_l, out_r, synth_whoosh(0.65, reverse=False, pitch_lo=160, pitch_hi=1000), by_id["scene3_twist_intro"]["scene_start"], gain=0.14, pan=0.0)
+    words = sum(len(b["text_tts"].split()) for b in beats)
+    speech_s = sum(r["vo_duration"] for r in tl_beats)
+    eff_wpm = words / (speech_s / 60.0) if speech_s > 0 else 0.0
+    overall_wpm = words / (total_dur / 60.0) if total_dur > 0 else 0.0
 
-    # Warm ascending glass-chime pops (F#4 -> A4 -> C#5) for the 3 featured teams
-    mix_into(out_l, out_r, synth_chime_pop(369.99), beat_map["s3_neb"]["start"] + 0.02, gain=0.17, pan=-0.20)
-    mix_into(out_l, out_r, synth_chime_pop(440.00), beat_map["s3_psu"]["start"] + 0.02, gain=0.17, pan=0.18)
-    # Soft dramatic riser leading into Texas A&M reveal
-    mix_into(out_l, out_r, synth_riser(1.40), max(0.0, beat_map["s3_tamu_b"]["start"] - 1.35), gain=0.11, pan=0.0)
-    mix_into(out_l, out_r, synth_chime_pop(554.37, dur=0.52), beat_map["s3_tamu_a"]["start"] + 0.08, gain=0.19, pan=0.06)
-
-    # Reverse whoosh zoom-out for Scene 4
-    mix_into(out_l, out_r, synth_whoosh(0.68, reverse=True, pitch_lo=180, pitch_hi=1120), by_id["scene4_insight"]["scene_start"], gain=0.14, pan=0.0)
-
-    # Warm gentle chime on CTA
-    mix_into(out_l, out_r, synth_chime_pop(587.33, dur=0.55), beat_map["s5_b"]["start"] - 0.05, gain=0.14, pan=0.0)
-
-    peak = max(max((abs(x) for x in out_l), default=0.0), max((abs(x) for x in out_r), default=0.0))
-    if peak > 0.94:
-        g = 0.94 / peak
-        out_l = [x * g for x in out_l]
-        out_r = [x * g for x in out_r]
-
-    master_wav = os.path.join(AUDIO_DIR, "master_mix.wav")
-    write_wav_stereo(master_wav, out_l, out_r)
-
-    overall_wpm = total_words / (total_dur / 60.0)
-    speaking_wpm = total_words / (total_speech_sec / 60.0)
-    timeline = {
-        "total_duration": total_dur,
+    tl = {
+        "title": meta["title"],
+        "vo_mode": "no_vo" if args.no_vo else ("custom_existing" if args.use_existing_vo else f"tts:{voice}@{rate_wpm}"),
         "sample_rate": SR,
-        "has_vo": not args.no_vo,
-        "voice": cfg["voice"] if not args.no_vo else None,
-        "total_words": total_words,
-        "speaking_wpm": round(speaking_wpm, 1),
+        "fps": 30,
+        "duration": round(total_dur, 4),
+        "total_frames": int(math.ceil(total_dur * 30)),
+        "word_count": words,
+        "active_speech_s": round(speech_s, 3),
+        "effective_wpm": round(eff_wpm, 1),
         "overall_wpm": round(overall_wpm, 1),
-        "scenes": timeline_scenes,
+        "bpm": bpm,
+        "scenes": [scene_map[k] for k in sorted(scene_map.keys())],
+        "beats": tl_beats,
     }
     tl_path = os.path.join(AUDIO_DIR, "timeline.json")
     with open(tl_path, "w") as f:
-        json.dump(timeline, f, indent=2)
+        json.dump(tl, f, indent=2)
 
-    print(f"Total duration: {total_dur:.3f}s | Words: {total_words} | Speaking pace: {speaking_wpm:.1f} WPM | Overall (w/ pauses): {overall_wpm:.1f} WPM")
-    for ts in timeline_scenes:
-        print(f"  {ts['id']:20s}: {ts['scene_start']:6.2f}s -> {ts['scene_end']:6.2f}s  ({ts['scene_end']-ts['scene_start']:.2f}s)")
-    print(f"Wrote {master_wav} and {tl_path}")
+    print(f"[vb-nes-audio] dur={total_dur:.2f}s words={words} active_wpm={eff_wpm:.1f} overall_wpm={overall_wpm:.1f} bpm={bpm:.0f}")
+    for sc in tl["scenes"]:
+        print(f"  scene {sc['scene_index']} ({sc['scene']:8s}): {sc['start']:5.2f}s -> {sc['end']:5.2f}s")
+    print(f"Wrote {wav_out} and {tl_path}")
 
 
 if __name__ == "__main__":

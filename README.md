@@ -24,17 +24,22 @@ Quantitative risk-reward analysis of serving aggressiveness across all **348 NCA
 - `wvb_teamseason_div1_2025.csv` — 2025–2026 NCAA D1 team season statistics (348 teams)
 - `Serving Analysis.ipynb` — Exploratory analysis and dark-theme 9:16 social media chart generation
 - `Final Analysis.ipynb` — Minnesota benchmark report (also exported as `Final Analysis.html` and `Final Analysis.pdf`)
-- `volleyball_regression_reel_2025.png` — Primary 9:16 dark-theme regression chart (`1200×2134`)
-- `volleyball_serving_reel_2025.png` — 9:16 dark-theme quadrant chart (`1200×2134`)
+- `volleyball_regression_8bit_2025.png` — 8-bit NES green-chalk/wood scoreboard regression chart (`1080×1920`, matches Reel style)
+- `volleyball_serving_8bit_2025.png` — 8-bit NES green-chalk/wood scoreboard quadrant chart (`1080×1920`, matches Reel style)
+- `volleyball_regression_reel_2025.png` — Original dark-theme matplotlib regression chart (`1200×2134`)
+- `volleyball_serving_reel_2025.png` — Original dark-theme matplotlib quadrant chart (`1200×2134`)
 - `minnesota_serving_quadrant_2025.png` — Landscape quadrant chart with Minnesota highlighted (`2000×1200`)
 - `minnesota_serving_regression_2025.png` — Landscape regression & residual chart (`2000×1200`)
 - `volleyball-serving-curve-reel-production-guide.md` — Time-coded Reel/TikTok/Shorts script and style guide
-- `video/` — Automated 9:16 vector video production pipeline and rendered output:
-  - `video/who_beats_the_serving_curve_2025.mp4` — Final vertical Reel (`1080×1920`, `30 fps`, `71.5s`, H.264/AAC, ~32 MB)
+- `video/` — Automated **8-bit NES** (`270×480` → `1080×1920`, 4× integer-scaled) Reel production pipeline matching the MLB 8-bit Shorts style:
+  - `video/who_beats_the_serving_curve_2025.mp4` — Final vertical Reel (`1080×1920`, `30 fps`, `59.5s`, H.264/AAC, ~5.3 MB)
   - `video/chart_data.json` — Precomputed team coordinates & OLS regression stats exported from `wvb_teamseason_div1_2025.csv`
-  - `video/script.json` — Beat-by-beat voiceover script with deliberate emphasis pauses (`~167 WPM` speaking pace, `~139 WPM` overall)
-  - `video/build_audio.py` — Synthesizes atmospheric ambient pulse + SFX, mixes beat-synced voiceover, and exports `video/audio/timeline.json` (Python stdlib only)
-  - `video/render_reel.swift` — Native macOS CoreGraphics/CoreText/AVFoundation **true-vector** renderer (`Charter` + `Avenir Next`, obsidian/champagne-gold theme, no `ffmpeg` required)
+  - `video/script.json` — 16-beat arcade voiceover script with SFX cues (`59.5s` total at `~171 WPM` overall)
+  - `video/recording_script.md` — Human-readable recording sheet for your own voiceover
+  - `video/build_audio.py` — Pure stdlib **2A03 NES chiptune** (`134 BPM`) + retro SFX mixer exporting `video/audio/timeline.json`
+  - `video/NESCore.swift` — Integer-scaled 4× software pixel buffer, 5×7 bitmap font, scoreboard chrome, RPG caption box, and MP4 encoder
+  - `video/VBVolleyballSprites.swift` — Custom pixel volleyball arena, hardwood court, mesh net, players, crown/star/coin sprites, and green-chalk scoreboard chart renderer
+  - `video/RenderNESVolleyball.swift` — Scene-by-scene 8-bit volleyball Reel renderer & `--export-charts` generator
   - `video/make_video.sh` — One-command build wrapper
 
 ## Running the Notebooks
@@ -51,13 +56,16 @@ jupyter notebook
 Requires Python 3 and Xcode Command Line Tools (`swiftc`). No `ffmpeg` installation needed.
 
 ```bash
-# Default: built-in macOS voiceover (Samantha) + synthesized ambient pulse + SFX
+# Default: built-in macOS voiceover (Samantha) + 134 BPM 8-bit chiptune + retro SFX
 ./video/make_video.sh
 
-# Swap in your own voiceover: drop clips named <scene_id>.wav/.aiff/.m4a into video/audio/vo_clips/
+# MLB-style British arcade announcer voice
+./video/make_video.sh --voice Daniel --rate 212
+
+# Swap in your own voiceover: drop clips named <beat_id>.wav/.aiff/.m4a into video/audio/vo_clips/
 ./video/make_video.sh --use-existing-vo
 
-# Music + SFX only (record your own voiceover in CapCut / Instagram / TikTok)
+# Chiptune + retro SFX only (record your own voiceover in CapCut / Instagram / TikTok)
 ./video/make_video.sh --no-vo
 
 # Swap in a custom background music track
